@@ -1,4 +1,6 @@
 import { spawnSync } from 'child_process'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { runG12 } from './check-g12.mjs'
@@ -81,39 +83,46 @@ function checkG3() {
   const lines = []
   const apiDir = path.join(ROOT, 'api')
   const vitestBin = path.join(apiDir, 'node_modules/.bin/vitest')
-  const res = runCmd(vitestBin, ['run', '--reporter=json'], apiDir)
-  if (res.status === 0) return lines
+  const reportFile = path.join(os.tmpdir(), `balcao-vitest-${process.pid}-${Date.now()}.json`)
+  try {
+    const res = runCmd(vitestBin, ['run', '--reporter=json', `--outputFile=${reportFile}`], apiDir)
+    if (res.status === 0) return lines
 
-  let parsed = null
-  const jsonStart = res.stdout.indexOf('{')
-  const jsonEnd = res.stdout.lastIndexOf('}')
-  if (jsonStart !== -1 && jsonEnd !== -1) {
-    try {
-      parsed = JSON.parse(res.stdout.slice(jsonStart, jsonEnd + 1))
-    } catch {
-      parsed = null
-    }
-  }
-
-  if (parsed && Array.isArray(parsed.testResults)) {
-    for (const suite of parsed.testResults) {
-      if (suite.status === 'failed') {
-        lines.push(`G3 ${toRel(suite.name, apiDir)}`)
+    let parsed = null
+    if (fs.existsSync(reportFile)) {
+      try {
+        parsed = JSON.parse(fs.readFileSync(reportFile, 'utf8'))
+      } catch {
+        parsed = null
       }
     }
-  }
 
-  if (lines.length === 0) {
-    const combined = `${res.stdout}\n${res.stderr}`
-    const matches = combined.match(/src\/[^\s:'")]+?\.test\.ts/g) || []
-    for (const m of matches) {
-      lines.push(`G3 ${toRel(m, apiDir)}`)
+    if (parsed && Array.isArray(parsed.testResults)) {
+      for (const suite of parsed.testResults) {
+        if (suite.status === 'failed' && suite.name) {
+          lines.push(`G3 ${toRel(suite.name, apiDir)}`)
+        }
+      }
     }
+
     if (lines.length === 0) {
-      lines.push('G3 api/vitest.config.mts')
+      const combined = `${res.stdout}\n${res.stderr}`
+      const matches = combined.match(/src\/[^\s:'")]+?\.test\.ts/g) || []
+      for (const m of matches) {
+        lines.push(`G3 ${toRel(m, apiDir)}`)
+      }
+      if (lines.length === 0) {
+        lines.push('G3 api/vitest.config.mts')
+      }
+    }
+    return lines
+  } finally {
+    try {
+      if (fs.existsSync(reportFile)) fs.unlinkSync(reportFile)
+    } catch {
+      // ignora erro de limpeza temporária
     }
   }
-  return lines
 }
 
 function checkDepCruise() {
