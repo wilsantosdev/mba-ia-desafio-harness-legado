@@ -41,7 +41,19 @@ export default [
           message: '[G5] process.env só é permitido em api/src/config/',
         },
         {
+          selector: 'MemberExpression[object.property.name="process"][property.name="env"]',
+          message: '[G5] process.env só é permitido em api/src/config/',
+        },
+        {
+          selector: 'MemberExpression[object.property.name="process"][property.value="env"]',
+          message: '[G5] process.env só é permitido em api/src/config/',
+        },
+        {
           selector: 'VariableDeclarator[init.name="process"] > ObjectPattern > Property[key.name="env"]',
+          message: '[G5] process.env só é permitido em api/src/config/',
+        },
+        {
+          selector: 'ImportDeclaration[source.value=/^(node:)?process$/] ImportSpecifier[imported.name="env"]',
           message: '[G5] process.env só é permitido em api/src/config/',
         },
       ],
