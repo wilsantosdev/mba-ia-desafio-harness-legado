@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+echo "[pre-commit] Verificando tipos (G1: api e web)..."
+(cd "$REPO_ROOT/api" && ./node_modules/.bin/tsc --noEmit)
+(cd "$REPO_ROOT/web" && ./node_modules/.bin/tsc --noEmit)
+
+echo "[pre-commit] Verificando lint (G2/G5: api/src e web/src)..."
+(cd "$REPO_ROOT" && ./node_modules/.bin/eslint --max-warnings=0 api/src web/src)
+
+echo "[pre-commit] OK."
