@@ -1,9 +1,22 @@
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
+import { DomainError } from '../domain/errors'
+import { PublicUser, User } from '../domain/ticket'
 import { UserRepository } from '../repositories/user-repository'
 
-export class EmailTakenError extends Error {}
-export class InvalidCredentialsError extends Error {}
+export class EmailTakenError extends DomainError {
+  constructor(message = 'E-mail já cadastrado') {
+    super('email_taken', message)
+    this.name = 'EmailTakenError'
+  }
+}
+
+export class InvalidCredentialsError extends DomainError {
+  constructor(message = 'E-mail ou senha inválidos') {
+    super('invalid_credentials', message)
+    this.name = 'InvalidCredentialsError'
+  }
+}
 
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Nome é obrigatório'),
@@ -16,14 +29,14 @@ export const loginSchema = z.object({
   password: z.string(),
 })
 
-export function serializeUser(user: any) {
+function serializeUser(user: User): PublicUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role }
 }
 
 export class AuthService {
   constructor(private users: UserRepository) {}
 
-  async register(input: z.infer<typeof registerSchema>) {
+  async register(input: z.infer<typeof registerSchema>): Promise<PublicUser> {
     const existing = await this.users.findByEmail(input.email)
     if (existing) throw new EmailTakenError('E-mail já cadastrado')
     const passwordHash = await bcrypt.hash(input.password, 10)
@@ -31,11 +44,17 @@ export class AuthService {
     return serializeUser(user)
   }
 
-  async login(input: z.infer<typeof loginSchema>) {
+  async login(input: z.infer<typeof loginSchema>): Promise<PublicUser> {
     const user = await this.users.findByEmail(input.email)
     if (!user) throw new InvalidCredentialsError('E-mail ou senha inválidos')
     const ok = await bcrypt.compare(input.password, user.passwordHash)
     if (!ok) throw new InvalidCredentialsError('E-mail ou senha inválidos')
+    return serializeUser(user)
+  }
+
+  async getProfile(userId: string): Promise<PublicUser> {
+    const user = await this.users.findById(userId)
+    if (!user) throw new DomainError('unauthorized', 'Usuário não encontrado')
     return serializeUser(user)
   }
 }

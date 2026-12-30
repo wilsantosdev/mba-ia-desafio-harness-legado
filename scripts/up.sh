@@ -62,13 +62,15 @@ if [ "$RUNTIME" = "docker" ]; then
     PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" up -d
   ) >/dev/null
 
+  PG_READY=0
   for _ in $(seq 1 60); do
-    if (cd "$ROOT_DIR" && PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" exec -T db pg_isready -U balcao -d "$PG_DB" >/dev/null 2>&1); then
+    if (cd "$ROOT_DIR" && PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" exec -T db psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1); then
+      PG_READY=1
       break
     fi
     sleep 0.5
   done
-  if ! (cd "$ROOT_DIR" && PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" exec -T db pg_isready -U balcao -d "$PG_DB" >/dev/null 2>&1); then
+  if [ "$PG_READY" -ne 1 ]; then
     echo "Erro: Postgres não ficou pronto no container Docker ($SLUG)." >&2
     exit 1
   fi
@@ -91,13 +93,15 @@ else
     fi
   fi
 
+  PG_READY=0
   for _ in $(seq 1 60); do
-    if container exec "$DB_CONTAINER" pg_isready -U balcao -d "$PG_DB" >/dev/null 2>&1; then
+    if container exec "$DB_CONTAINER" psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1; then
+      PG_READY=1
       break
     fi
     sleep 0.5
   done
-  if ! container exec "$DB_CONTAINER" pg_isready -U balcao -d "$PG_DB" >/dev/null 2>&1; then
+  if [ "$PG_READY" -ne 1 ]; then
     echo "Erro: Postgres não ficou pronto no Apple Container ($DB_CONTAINER)." >&2
     exit 1
   fi

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCurrentUser } from '../api/auth'
 import { getStats, Stats } from '../api/stats'
-import { categoryLabels, priorityLabels, statusLabels } from '../utils/format'
+import { categoryLabels, getErrorMessage, priorityLabels, statusLabels } from '../utils/format'
 
 function StatsTable({ title, data, labels }: { title: string; data: Record<string, number>; labels: Record<string, string> }) {
   return (
@@ -23,17 +23,18 @@ function StatsTable({ title, data, labels }: { title: string; data: Record<strin
 
 export default function StatsPage() {
   const user = getCurrentUser()
+  const isAdmin = user?.role === 'admin'
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (user?.role !== 'admin') return
+    if (!isAdmin) return
     getStats()
       .then(setStats)
-      .catch((err) => setError(err.message))
-  }, [])
+      .catch((err: unknown) => setError(getErrorMessage(err)))
+  }, [isAdmin])
 
-  if (user?.role !== 'admin') return <p className="error">Acesso restrito ao admin.</p>
+  if (!isAdmin) return <p className="error">Acesso restrito ao admin.</p>
   if (error) return <p className="error">{error}</p>
   if (!stats) return <p>Carregando...</p>
 

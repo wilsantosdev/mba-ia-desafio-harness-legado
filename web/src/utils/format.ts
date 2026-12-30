@@ -2,8 +2,8 @@ export function formatDate(iso: string) {
   return new Date(iso).toLocaleString('pt-BR')
 }
 
-export function formatCurrency(value: number) {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+export function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : 'Erro inesperado'
 }
 
 export function formatBytes(bytes: number) {

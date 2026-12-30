@@ -16,7 +16,7 @@ module.exports = {
       severity: 'error',
       from: { path: '^api/src/services/' },
       to: {
-        path: '(^api/src/http/|node_modules/(@types/)?(express|multer)(/|$)|^(express|multer)(/|$))',
+        path: '(^api/src/http/|node_modules/(@types/)?(express|express-serve-static-core|multer)(/|$)|^(express|express-serve-static-core|multer)(/|$))',
       },
     },
     {
