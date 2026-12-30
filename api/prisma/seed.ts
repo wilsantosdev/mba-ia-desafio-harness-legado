@@ -3,9 +3,17 @@ import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
+const SEED_TICKET_IDS = {
+  boleto: '00000000-0000-4000-8000-000000000001',
+  perfil: '00000000-0000-4000-8000-000000000002',
+  senha: '00000000-0000-4000-8000-000000000003',
+}
+
 async function main() {
-  const admin = await prisma.user.create({
-    data: {
+  const admin = await prisma.user.upsert({
+    where: { email: 'admin@balcao.dev' },
+    update: {},
+    create: {
       name: 'Admin',
       email: 'admin@balcao.dev',
       passwordHash: await bcrypt.hash('Admin@123', 10),
@@ -13,8 +21,10 @@ async function main() {
     },
   })
 
-  const agent = await prisma.user.create({
-    data: {
+  const agent = await prisma.user.upsert({
+    where: { email: 'agente@balcao.dev' },
+    update: {},
+    create: {
       name: 'Ana Atendente',
       email: 'agente@balcao.dev',
       passwordHash: await bcrypt.hash('Agente@123', 10),
@@ -22,8 +32,10 @@ async function main() {
     },
   })
 
-  const customer = await prisma.user.create({
-    data: {
+  const customer = await prisma.user.upsert({
+    where: { email: 'cliente@balcao.dev' },
+    update: {},
+    create: {
       name: 'Carlos Cliente',
       email: 'cliente@balcao.dev',
       passwordHash: await bcrypt.hash('Cliente@123', 10),
@@ -31,16 +43,22 @@ async function main() {
     },
   })
 
-  await prisma.ticket.create({
-    data: {
+  await prisma.ticket.upsert({
+    where: { id: SEED_TICKET_IDS.boleto },
+    update: {},
+    create: {
+      id: SEED_TICKET_IDS.boleto,
       title: 'Não consigo emitir a segunda via do boleto',
       description: 'Quando clico em segunda via aparece uma tela em branco. Preciso pagar até sexta.',
       customerId: customer.id,
     },
   })
 
-  await prisma.ticket.create({
-    data: {
+  await prisma.ticket.upsert({
+    where: { id: SEED_TICKET_IDS.perfil },
+    update: {},
+    create: {
+      id: SEED_TICKET_IDS.perfil,
       title: 'Erro ao salvar o perfil',
       description: 'Ao alterar o telefone no perfil aparece a mensagem "erro inesperado".',
       status: 'in_progress',
@@ -55,8 +73,11 @@ async function main() {
     },
   })
 
-  await prisma.ticket.create({
-    data: {
+  await prisma.ticket.upsert({
+    where: { id: SEED_TICKET_IDS.senha },
+    update: {},
+    create: {
+      id: SEED_TICKET_IDS.senha,
       title: 'Dúvida sobre troca de senha',
       description: 'Qual o tamanho mínimo de senha que o sistema aceita?',
       status: 'resolved',
