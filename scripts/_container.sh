@@ -58,6 +58,36 @@ allocate_free_ports() {
   ' "$count"
 }
 
+spawn_detached() {
+  local cwd="$1"
+  local log_file="$2"
+  local pid_file="$3"
+  shift 3
+  node -e '
+    const fs = require("fs");
+    const { spawn } = require("child_process");
+    const [cwd, logFile, pidFile, cmd, ...args] = process.argv.slice(1);
+    const out = fs.openSync(logFile, "a");
+    const child = spawn(cmd, args, {
+      cwd,
+      detached: true,
+      stdio: ["ignore", out, out],
+    });
+    fs.writeFileSync(pidFile, String(child.pid) + "\n");
+    child.unref();
+    fs.closeSync(out);
+  ' -- "$cwd" "$log_file" "$pid_file" "$@"
+}
+
+write_if_changed() {
+  local target="$1"
+  local content="$2"
+  if [ -f "$target" ] && [ "$(cat "$target")" = "$content" ]; then
+    return 0
+  fi
+  printf '%s\n' "$content" >"$target"
+}
+
 wait_for_http() {
   local url="$1"
   local max_attempts="${2:-60}"
@@ -133,6 +163,8 @@ stop_pid_file() {
   local pid
   pid="$(cat "$pid_file" 2>/dev/null || true)"
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    # Encerra o grupo de processos criado via detached:true e eventuais filhos
+    kill -TERM -- "-$pid" 2>/dev/null || true
     kill_tree "$pid"
     local i=0
     while [ "$i" -lt 20 ] && kill -0 "$pid" 2>/dev/null; do
@@ -140,6 +172,7 @@ stop_pid_file() {
       i=$((i + 1))
     done
     if kill -0 "$pid" 2>/dev/null; then
+      kill -KILL -- "-$pid" 2>/dev/null || true
       force_kill_tree "$pid"
     fi
   fi

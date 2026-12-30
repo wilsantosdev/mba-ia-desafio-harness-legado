@@ -111,8 +111,7 @@ DATABASE_URL_TEST="postgresql://balcao:balcao@${DB_HOST}:${PG_PORT}/${PG_DB}_tes
 API_URL="http://localhost:${API_PORT}"
 WEB_URL="http://localhost:${WEB_PORT}"
 
-cat >"$RUNTIME_ENV" <<EOF
-SLUG=${SLUG}
+write_if_changed "$RUNTIME_ENV" "SLUG=${SLUG}
 RUNTIME=${RUNTIME}
 PG_PORT=${PG_PORT}
 PG_DB=${PG_DB}
@@ -122,11 +121,9 @@ WEB_PORT=${WEB_PORT}
 UPLOAD_DIR=${UPLOAD_DIR}
 DATABASE_URL=${DATABASE_URL}
 API_URL=${API_URL}
-WEB_URL=${WEB_URL}
-EOF
+WEB_URL=${WEB_URL}"
 
-cat >"$ROOT_DIR/api/.env" <<EOF
-DATABASE_URL=${DATABASE_URL}
+write_if_changed "$ROOT_DIR/api/.env" "DATABASE_URL=${DATABASE_URL}
 DATABASE_URL_TEST=${DATABASE_URL_TEST}
 JWT_SECRET=dev-secret-${SLUG}
 AI_MODE=fake
@@ -134,13 +131,10 @@ OPENAI_API_KEY=
 UPLOAD_DIR=${UPLOAD_DIR}
 PORT=${API_PORT}
 CORS_ORIGIN=${WEB_URL}
-TRIAGE_INTERVAL_MS=2000
-EOF
+TRIAGE_INTERVAL_MS=2000"
 
-cat >"$ROOT_DIR/web/.env" <<EOF
-VITE_API_URL=${API_URL}
-VITE_PORT=${WEB_PORT}
-EOF
+write_if_changed "$ROOT_DIR/web/.env" "VITE_API_URL=${API_URL}
+VITE_PORT=${WEB_PORT}"
 
 # Gera cliente Prisma (se necessário), aplica migrations e roda seed idempotente
 (
@@ -166,29 +160,20 @@ is_pid_running() {
 
 # Sobe API (se ainda não estiver rodando nesta cópia)
 if ! is_pid_running "$PID_DIR/api.pid"; then
-  (
-    cd "$ROOT_DIR/api"
-    nohup ./node_modules/.bin/tsx --env-file=.env src/main.ts </dev/null >>"$LOG_DIR/api.log" 2>&1 &
-    echo $! >"$PID_DIR/api.pid"
-  )
+  spawn_detached "$ROOT_DIR/api" "$LOG_DIR/api.log" "$PID_DIR/api.pid" \
+    ./node_modules/.bin/tsx --env-file=.env src/main.ts
 fi
 
 # Sobe Worker de triagem em processo separado (se ainda não estiver rodando nesta cópia)
 if ! is_pid_running "$PID_DIR/worker.pid"; then
-  (
-    cd "$ROOT_DIR/api"
-    nohup ./node_modules/.bin/tsx --env-file=.env src/jobs/triage-worker.ts </dev/null >>"$LOG_DIR/worker.log" 2>&1 &
-    echo $! >"$PID_DIR/worker.pid"
-  )
+  spawn_detached "$ROOT_DIR/api" "$LOG_DIR/worker.log" "$PID_DIR/worker.pid" \
+    ./node_modules/.bin/tsx --env-file=.env src/jobs/triage-worker.ts
 fi
 
 # Sobe Front React + Vite (se ainda não estiver rodando nesta cópia)
 if ! is_pid_running "$PID_DIR/web.pid"; then
-  (
-    cd "$ROOT_DIR/web"
-    nohup ./node_modules/.bin/vite --port "$WEB_PORT" --strictPort --host localhost </dev/null >>"$LOG_DIR/web.log" 2>&1 &
-    echo $! >"$PID_DIR/web.pid"
-  )
+  spawn_detached "$ROOT_DIR/web" "$LOG_DIR/web.log" "$PID_DIR/web.pid" \
+    ./node_modules/.bin/vite --port "$WEB_PORT" --strictPort --host localhost
 fi
 
 if ! wait_for_http "${API_URL}/api/health" 60; then
