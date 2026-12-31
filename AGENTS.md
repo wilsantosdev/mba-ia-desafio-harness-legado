@@ -9,7 +9,7 @@
 - Testar os gates contra violações do kit oficial: `bash kit-gates/verificar.sh . "./scripts/gates.sh"`
 - Testar os exemplos das regras próprias (`G11` e `G12`): `./scripts/test-custom-gates.sh`
 - Testes unitários da API (sem banco): `npm --prefix api test`
-- Testes caixa-preta (substitua `<API_URL>` pelo endereço `API` impresso por `./scripts/up.sh`): `API_URL=<API_URL> npm --prefix blackbox test`
+- Testes caixa-preta (substitua `<API_URL>` pelo endereço `API` impresso por `./scripts/up.sh`): `npm --prefix blackbox ci && API_URL=<API_URL> npm --prefix blackbox test`
 
 ## Contas da seed (`AI_MODE=fake` por padrão)
 - `admin`: `admin@balcao.dev` / `Admin@123`
@@ -29,7 +29,7 @@
   - Proibido `localhost`, `127.0.0.1` ou `/tmp/balcao` fora de `config/` e testes (`G12`).
 - **Higiene (`G9`, `G10`):** zero import circular; zero arquivo, export (incl. tipo) ou dependência sem uso.
 - **Proibido suprimir:** nunca use `eslint-disable`, `@ts-ignore`, `@ts-expect-error` ou `@ts-nocheck` em `api/src/` ou `web/src/`.
-- **Não mover pastas fixas:** `api/src/{config,domain,http,services,repositories,integrations}`, `api/src/main.ts`, `api/src/jobs/triage-worker.ts`, `web/src/main.tsx`.
+- **Não mover pastas fixas:** `api/src/config`, `api/src/domain`, `api/src/http`, `api/src/services`, `api/src/repositories`, `api/src/integrations`, `api/src/main.ts`, `api/src/jobs/triage-worker.ts`, `web/src`, `web/src/main.tsx`.
 
 ## Onde está o detalhe
 - Arquitetura, ferramentas dos gates e regras `G11`/`G12`: `docs/arquitetura-e-gates.md`

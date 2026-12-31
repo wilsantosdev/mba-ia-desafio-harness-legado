@@ -164,7 +164,7 @@ stop_pid_file() {
   pid="$(cat "$pid_file" 2>/dev/null || true)"
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
     # Encerra o grupo de processos criado via detached:true e eventuais filhos
-    kill -TERM -- "-$pid" 2>/dev/null || true
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "-$pid" 2>/dev/null || true
     kill_tree "$pid"
     local i=0
     while [ "$i" -lt 20 ] && kill -0 "$pid" 2>/dev/null; do
@@ -172,7 +172,7 @@ stop_pid_file() {
       i=$((i + 1))
     done
     if kill -0 "$pid" 2>/dev/null; then
-      kill -KILL -- "-$pid" 2>/dev/null || true
+      kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "-$pid" 2>/dev/null || true
       force_kill_tree "$pid"
     fi
   fi

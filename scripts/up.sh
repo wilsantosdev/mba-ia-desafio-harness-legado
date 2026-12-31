@@ -64,7 +64,7 @@ if [ "$RUNTIME" = "docker" ]; then
 
   PG_READY=0
   for _ in $(seq 1 60); do
-    if (cd "$ROOT_DIR" && PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" exec -T db psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1); then
+    if (cd "$ROOT_DIR" && PG_PORT="$PG_PORT" PG_DB="$PG_DB" docker compose -p "$SLUG" exec -T -e PGPASSWORD=balcao db psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1); then
       PG_READY=1
       break
     fi
@@ -95,7 +95,7 @@ else
 
   PG_READY=0
   for _ in $(seq 1 60); do
-    if container exec "$DB_CONTAINER" psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1; then
+    if container exec -e PGPASSWORD=balcao "$DB_CONTAINER" psql -h 127.0.0.1 -U balcao -d "$PG_DB" -c "SELECT 1" >/dev/null 2>&1; then
       PG_READY=1
       break
     fi
